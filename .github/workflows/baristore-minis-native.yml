@@ -1,0 +1,41 @@
+name: BariStore 1.2.3 experimental Minis ARM64
+on:
+  push:
+    branches:
+      - experiment/baristore-1.2.3-minis-native
+  pull_request:
+    paths:
+      - "tools/baristore-minis12/**"
+      - ".github/workflows/baristore-minis-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-port:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout isolated Minis experiment
+        uses: actions/checkout@v4
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+      - name: Install Zig compiler in isolated environment
+        run: |
+          python3 -m venv /tmp/baristore-zig
+          /tmp/baristore-zig/bin/pip install --disable-pip-version-check ziglang
+          echo /tmp/baristore-zig/bin >> "$GITHUB_PATH"
+      - name: Build test-only BariStore native port
+        run: |
+          mkdir -p /tmp/baristore-native-out
+          OUTPUT_DIR=/tmp/baristore-native-out bash tools/baristore-minis12/build-native.sh
+      - name: Save experimental build (not device validated)
+        uses: actions/upload-artifact@v4
+        with:
+          name: baristore-1.2.3-minis-aarch64-EXPERIMENTAL
+          path: /tmp/baristore-native-out/
+          if-no-files-found: error
+          retention-days: 7
